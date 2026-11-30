@@ -9,6 +9,7 @@ members = [
     "tools/convert",
     "tools/validation",
     "tools/run",
+    "tools/xfsrv",
 ]
 
 [workspace.package]

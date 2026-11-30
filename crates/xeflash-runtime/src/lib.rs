@@ -182,9 +182,29 @@ impl DeviceBuf {
         if n == 0 {
             return Ok(());
         }
-        check(unsafe {
-            ffi::xf_write(self.dev.ctx.0, self.ptr.cast::<u8>().add(byte_offset).cast(), data.as_ptr().cast(), n)
-        })
+        // 局所パッチ: mmap 由来のページを直接コピー元にすると、この環境のドライバで
+        // 小さな転送が OUT_OF_DEVICE_MEMORY になるため、匿名メモリを経由する。
+        const CHUNK: usize = 4 << 20;
+        let src = data.as_ptr().cast::<u8>();
+        let mut done = 0usize;
+        while done < n {
+            let len = std::cmp::min(CHUNK, n - done);
+            let mut stage: Vec<u8> = Vec::with_capacity(len);
+            unsafe {
+                std::ptr::copy_nonoverlapping(src.add(done), stage.as_mut_ptr(), len);
+                stage.set_len(len);
+            }
+            check(unsafe {
+                ffi::xf_write(
+                    self.dev.ctx.0,
+                    self.ptr.cast::<u8>().add(byte_offset + done).cast(),
+                    stage.as_ptr().cast(),
+                    len,
+                )
+            })?;
+            done += len;
+        }
+        Ok(())
     }
 
     /// Copy from the buffer at `byte_offset` into `out` (synchronous; waits for

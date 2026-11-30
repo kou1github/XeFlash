@@ -1,0 +1,17 @@
+[package]
+name = "xfsrv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "xfsrv"
+path = "src/main.rs"
+
+[dependencies]
+xeflash-core.workspace = true
+xeflash-model.workspace = true
+xeflash-runtime.workspace = true
+tiny_http = "0.12"
+serde_json = "1"
+tokenizers = { version = "0.20", default-features = true }
